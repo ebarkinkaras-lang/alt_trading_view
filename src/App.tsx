@@ -7,6 +7,7 @@ import {
   Code2,
   Crosshair,
   Eraser,
+  Languages,
   Layers,
   LineChart,
   Minus,
@@ -48,20 +49,14 @@ import { IndicatorModal, IndicatorSettingsModal } from './components/IndicatorMo
 import { CodeEditorPanel } from './components/CodeEditorPanel';
 import { WatchlistSidebar } from './components/WatchlistSidebar';
 import { SymbolSearchModal } from './components/SymbolSearchModal';
+import { useI18n } from './i18n/LanguageContext';
+import { LANGUAGES } from './i18n/translations';
 
 const STORAGE_CUSTOM_INDICATORS = 'opentv_custom_indicators_v1';
 const STORAGE_ACTIVE_INDICATORS = 'opentv_active_indicators_v2';
 const STORAGE_WATCHLIST = 'opentv_watchlist_v1';
 
-const TIMEFRAMES: Array<{ value: Timeframe; label: string }> = [
-  { value: '1m', label: '1dk' },
-  { value: '5m', label: '5dk' },
-  { value: '15m', label: '15dk' },
-  { value: '1h', label: '1sa' },
-  { value: '4h', label: '4sa' },
-  { value: '1d', label: '1G' },
-  { value: '1w', label: '1H' },
-];
+const TIMEFRAMES: Timeframe[] = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'];
 
 function createInstanceId(): string {
   return `ind-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -96,15 +91,16 @@ function getDefaultActiveIndicators(): ActiveIndicator[] {
   ];
 }
 
-function formatHeaderPrice(val?: number): string {
+function formatHeaderPrice(val?: number, locale = 'tr-TR'): string {
   if (val == null || !Number.isFinite(val)) return '—';
-  if (Math.abs(val) >= 1000) return val.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (Math.abs(val) >= 1000) return val.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (Math.abs(val) >= 1) return val.toFixed(2);
   if (Math.abs(val) >= 0.01) return val.toFixed(4);
   return val.toFixed(6);
 }
 
 export function App() {
+  const { lang, setLang, locale, t } = useI18n();
   // Watchlist & Symbol state
   const [watchlist, setWatchlist] = useState<SymbolInfo[]>(() => {
     try {
@@ -337,7 +333,7 @@ export function App() {
         if (cancelled) return;
         setLoadingChart(false);
         setStreamStatus('error');
-        setChartError(err instanceof Error ? err.message : 'Veri yüklenirken hata oluştu');
+        setChartError(err instanceof Error ? err.message : t.chart.genericFetchError);
       }
     };
 
@@ -555,7 +551,7 @@ export function App() {
     const resolvedOverlay =
       preview.detectedOverlay !== undefined ? preview.detectedOverlay : editorOverlay;
     const resolvedName =
-      editorName.trim() || preview.detectedTitle || 'Özel İndikatör';
+      editorName.trim() || preview.detectedTitle || t.editor.defaultIndicatorName;
     if (preview.detectedOverlay !== undefined && preview.detectedOverlay !== editorOverlay) {
       setEditorOverlay(preview.detectedOverlay);
     }
@@ -578,7 +574,7 @@ export function App() {
             : ind
         )
       );
-      showBanner('Grafikte güncellendi');
+      showBanner(t.editor.bannerUpdated);
     } else {
       const newId = createInstanceId();
       const newInst: ActiveIndicator = {
@@ -594,7 +590,7 @@ export function App() {
       };
       setActiveIndicators((prev) => [...prev, newInst]);
       setEditingInstanceId(newId);
-      showBanner('Grafiğe eklendi');
+      showBanner(t.editor.bannerAdded);
     }
   };
 
@@ -614,7 +610,7 @@ export function App() {
     };
     setActiveIndicators((prev) => [...prev, newInst]);
     setEditingInstanceId(newId);
-    showBanner('Yeni kopya olarak eklendi');
+    showBanner(t.editor.bannerAddedCopy);
   };
 
   const handleSaveToLibrary = () => {
@@ -623,7 +619,7 @@ export function App() {
       id: `custom-${Date.now()}`,
       name: resolvedName,
       shortName: resolvedName,
-      description: 'Kullanıcı tarafından Kod Stüdyosunda oluşturulan özel script.',
+      description: t.editor.customScriptDesc,
       category: 'Özel Scriptler',
       overlay: resolvedOverlay,
       code: editorCode,
@@ -631,7 +627,7 @@ export function App() {
       createdAt: Date.now(),
     };
     setCustomIndicators((prev) => [newDef, ...prev]);
-    showBanner('Kütüphaneme kaydedildi');
+    showBanner(t.editor.bannerSavedToLibrary);
   };
 
   const handleSelectSymbol = (sym: SymbolInfo, addToWatchlist = false) => {
@@ -751,7 +747,7 @@ export function App() {
             <Search className="w-3.5 h-3.5 text-[#787b86]" />
             <span>{activeSymbol.displaySymbol}</span>
             <span className="text-[10px] font-normal text-[#787b86] hidden md:inline">
-              • {activeSymbol.category}
+              • {t.symbolCategories[activeSymbol.category]}
             </span>
           </button>
 
@@ -759,15 +755,15 @@ export function App() {
           <div className="flex items-center bg-[#0b0e14] border border-[#2a2e39] rounded-md p-0.5 shrink-0">
             {TIMEFRAMES.map((tf) => (
               <button
-                key={tf.value}
-                onClick={() => setTimeframe(tf.value)}
+                key={tf}
+                onClick={() => setTimeframe(tf)}
                 className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
-                  timeframe === tf.value
+                  timeframe === tf
                     ? 'bg-[#2962ff] text-white'
                     : 'text-[#94a3b8] hover:text-white'
                 }`}
               >
-                {tf.label}
+                {t.timeframes[tf]}
               </button>
             ))}
           </div>
@@ -776,7 +772,7 @@ export function App() {
           <div className="flex items-center bg-[#0b0e14] border border-[#2a2e39] rounded-md p-0.5 shrink-0">
             <button
               onClick={() => setChartType('candlestick')}
-              title="Mum Grafik"
+              title={t.header.candlestickTitle}
               className={`p-1 rounded ${
                 chartType === 'candlestick'
                   ? 'bg-[#1e222d] text-[#38bdf8]'
@@ -787,7 +783,7 @@ export function App() {
             </button>
             <button
               onClick={() => setChartType('line')}
-              title="Çizgi Grafik"
+              title={t.header.lineTitle}
               className={`p-1 rounded ${
                 chartType === 'line'
                   ? 'bg-[#1e222d] text-[#38bdf8]'
@@ -798,7 +794,7 @@ export function App() {
             </button>
             <button
               onClick={() => setChartType('area')}
-              title="Alan Grafik"
+              title={t.header.areaTitle}
               className={`p-1 rounded ${
                 chartType === 'area'
                   ? 'bg-[#1e222d] text-[#38bdf8]'
@@ -815,7 +811,7 @@ export function App() {
             className="flex items-center gap-1.5 bg-[#1e222d] hover:bg-[#2962ff]/25 border border-[#2a2e39] hover:border-[#2962ff] text-xs font-medium text-white px-2.5 py-1 rounded-md transition-colors shrink-0"
           >
             <Layers className="w-3.5 h-3.5 text-[#38bdf8]" />
-            <span>İndikatörler</span>
+            <span>{t.header.indicators}</span>
             <span className="text-[10px] font-mono bg-[#2962ff] text-white px-1.5 py-0.2 rounded-full">
               {activeIndicators.length} / ∞
             </span>
@@ -824,11 +820,11 @@ export function App() {
           {activeIndicators.length > 2 && (
             <button
               onClick={() => setActiveIndicators(getDefaultActiveIndicators())}
-              title="Aktif indikatörleri varsayılan 2 indikatöre sıfırla"
+              title={t.header.resetIndicatorsTitle}
               className="flex items-center gap-1 bg-[#1e222d] hover:bg-[#2a2e39] border border-[#2a2e39] text-[11px] text-[#94a3b8] hover:text-white px-2 py-1 rounded-md transition-colors shrink-0"
             >
               <RotateCcw className="w-3 h-3" />
-              <span className="hidden xl:inline">Sıfırla</span>
+              <span className="hidden xl:inline">{t.header.reset}</span>
             </button>
           )}
 
@@ -842,15 +838,15 @@ export function App() {
             }`}
           >
             <Code2 className="w-3.5 h-3.5" />
-            <span>İndikatör Yaz</span>
+            <span>{t.header.writeIndicator}</span>
           </button>
         </div>
 
-        {/* Right: Live Price + Feed Status + Watchlist Toggle */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Right: Live Price + Language Selector + Feed Status + Watchlist Toggle */}
+        <div className="flex items-center gap-2.5 shrink-0">
           {currentQuote && (
             <div className="hidden lg:flex items-center gap-2 font-mono text-xs bg-[#0b0e14] border border-[#2a2e39] rounded-md px-2.5 py-1">
-              <span className="text-white font-bold">{formatHeaderPrice(currentQuote.price)}</span>
+              <span className="text-white font-bold">{formatHeaderPrice(currentQuote.price, locale)}</span>
               <span
                 className={
                   currentQuote.changePercent >= 0 ? 'text-[#089981]' : 'text-[#f23645]'
@@ -861,6 +857,29 @@ export function App() {
               </span>
             </div>
           )}
+
+          {/* Language Switcher (TR / EN / DE) */}
+          <div
+            title={t.languageTooltip}
+            className="flex items-center gap-0.5 bg-[#0b0e14] border border-[#2a2e39] rounded-md p-0.5 shrink-0"
+          >
+            <Languages className="w-3.5 h-3.5 text-[#787b86] ml-1 mr-0.5 hidden sm:inline" />
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                onClick={() => setLang(l.code)}
+                title={l.nativeName}
+                aria-label={l.nativeName}
+                className={`px-1.5 py-0.5 text-[10.5px] font-semibold rounded transition-colors ${
+                  lang === l.code
+                    ? 'bg-[#2962ff] text-white'
+                    : 'text-[#94a3b8] hover:text-white'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
 
           {/* Live Status Pill */}
           <div
@@ -878,27 +897,27 @@ export function App() {
               <>
                 <span className="w-2 h-2 rounded-full bg-[#089981] animate-pulse" />
                 <Wifi className="w-3 h-3" />
-                <span className="hidden md:inline">Canlı WS</span>
+                <span className="hidden md:inline">{t.header.liveWs}</span>
               </>
             ) : streamStatus === 'polling' ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse" />
                 <RefreshCw className="w-3 h-3" />
-                <span className="hidden md:inline">Canlı (3sn)</span>
+                <span className="hidden md:inline">{t.header.livePolling}</span>
               </>
             ) : streamStatus === 'error' ? (
               <>
                 <WifiOff className="w-3 h-3" />
-                <span className="hidden md:inline">Bağlantı Hatası</span>
+                <span className="hidden md:inline">{t.header.connectionError}</span>
               </>
             ) : (
-              <span>Bağlanıyor...</span>
+              <span>{t.header.connecting}</span>
             )}
           </div>
 
           <button
             onClick={() => setIsWatchlistOpen((v) => !v)}
-            title="İzleme Listesini Aç/Kapat"
+            title={t.header.toggleWatchlistTitle}
             className="p-1.5 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] border border-[#2a2e39] text-[#d1d4dc]"
           >
             {isWatchlistOpen ? (
@@ -916,7 +935,7 @@ export function App() {
         <div className="w-11 border-r border-[#2a2e39] bg-[#131722] flex flex-col items-center py-2.5 gap-2 shrink-0">
           <button
             onClick={() => setDrawingTool('cursor')}
-            title="İmleç (Normal Mod)"
+            title={t.toolbar.cursorTitle}
             className={`p-2 rounded-md transition-colors ${
               drawingTool === 'cursor'
                 ? 'bg-[#2962ff] text-white'
@@ -928,7 +947,7 @@ export function App() {
 
           <button
             onClick={() => setDrawingTool(drawingTool === 'hline' ? 'cursor' : 'hline')}
-            title="Yatay Destek / Direnç Çizgisi"
+            title={t.toolbar.hlineTitle}
             className={`p-2 rounded-md transition-colors ${
               drawingTool === 'hline'
                 ? 'bg-[#2962ff] text-white'
@@ -940,7 +959,7 @@ export function App() {
 
           <button
             onClick={() => setDrawingTool(drawingTool === 'measure' ? 'cursor' : 'measure')}
-            title="Fiyat & Yüzde Cetveli"
+            title={t.toolbar.measureTitle}
             className={`p-2 rounded-md transition-colors ${
               drawingTool === 'measure'
                 ? 'bg-[#2962ff] text-white'
@@ -959,7 +978,7 @@ export function App() {
                 [activeSymbol.symbol]: [],
               }))
             }
-            title="Bu grafikteki çizimleri temizle"
+            title={t.toolbar.clearDrawingsTitle}
             className="p-2 rounded-md text-[#787b86] hover:text-[#f23645] hover:bg-[#1e222d] transition-colors"
           >
             <Eraser className="w-4 h-4" />
@@ -968,7 +987,7 @@ export function App() {
           <div className="mt-auto">
             <button
               onClick={() => (isEditorOpen ? setIsEditorOpen(false) : openEditorForNew())}
-              title="Özel İndikatör Kod Editörü"
+              title={t.toolbar.codeEditorTitle}
               className={`p-2 rounded-md transition-colors ${
                 isEditorOpen
                   ? 'bg-[#2962ff]/20 text-[#38bdf8]'
@@ -987,7 +1006,7 @@ export function App() {
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0b0e14]/80">
                 <RefreshCw className="w-7 h-7 text-[#2962ff] animate-spin mb-2" />
                 <span className="text-xs text-[#94a3b8]">
-                  {activeSymbol.displaySymbol} gerçek zamanlı verileri yükleniyor...
+                  {t.chart.loadingRealtime(activeSymbol.displaySymbol)}
                 </span>
               </div>
             )}
@@ -995,13 +1014,13 @@ export function App() {
             {chartError && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0b0e14]/90 p-6 text-center">
                 <WifiOff className="w-8 h-8 text-[#f23645] mb-2" />
-                <p className="text-sm font-semibold text-white mb-1">Veri Alınamadı</p>
+                <p className="text-sm font-semibold text-white mb-1">{t.chart.dataFetchFailed}</p>
                 <p className="text-xs text-[#94a3b8] max-w-md mb-4">{chartError}</p>
                 <button
                   onClick={() => setActiveSymbol({ ...activeSymbol })}
                   className="bg-[#2962ff] hover:bg-[#1e53e5] text-white text-xs font-medium px-4 py-1.5 rounded-md"
                 >
-                  Tekrar Dene
+                  {t.chart.retry}
                 </button>
               </div>
             )}
@@ -1026,7 +1045,7 @@ export function App() {
                         id: `draw-${Date.now()}`,
                         price,
                         color: '#38bdf8',
-                        title: `Seviye ${list.length + 1}`,
+                        title: t.chart.drawingLevelTitle(list.length + 1),
                       },
                     ],
                   };
@@ -1091,21 +1110,21 @@ export function App() {
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1 text-[#94a3b8]">
             <ChevronRight className="w-3 h-3 text-[#38bdf8]" />
-            Aktif İndikatör: <strong className="text-white">{activeIndicators.length}</strong> (Sınır Yok)
+            {t.footer.activeIndicators} <strong className="text-white">{activeIndicators.length}</strong> {t.footer.unlimited}
           </span>
           <span className="hidden sm:inline">•</span>
           <button
             onClick={() => (isEditorOpen ? setIsEditorOpen(false) : openEditorForNew())}
             className="hidden sm:inline text-[#38bdf8] hover:underline"
           >
-            {isEditorOpen ? 'Kod Stüdyosunu Gizle' : 'Kendi İndikatörünü Yaz (Kod Stüdyosunu Aç)'}
+            {isEditorOpen ? t.footer.hideStudio : t.footer.openStudio}
           </button>
         </div>
         <div className="flex items-center gap-3">
           <span className="hidden md:inline">
-            Veri: Binance WebSocket (Kripto) & Yahoo Finance (BIST/Global)
+            {t.footer.dataSources}
           </span>
-          <span className="font-mono text-[#94a3b8]">{candles.length} bar</span>
+          <span className="font-mono text-[#94a3b8]">{t.footer.barsCount(candles.length)}</span>
         </div>
       </footer>
 

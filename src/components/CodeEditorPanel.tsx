@@ -15,6 +15,7 @@ import {
 import { SCRIPT_TEMPLATES } from '../data/presets';
 import { detectPineVersion } from '../engine/pine/lexer';
 import type { IndicatorResult, ScriptDiagnostic } from '../types/market';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface CodeEditorPanelProps {
   isOpen: boolean;
@@ -66,6 +67,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
   activeResult,
   statusBanner,
 }) => {
+  const { t } = useI18n();
   const [showDocs, setShowDocs] = useState(true);
   const [showErrorList, setShowErrorList] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -180,7 +182,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
       {/* Drag Resize Bar */}
       <div
         onMouseDown={startResize}
-        title="Editör yüksekliğini sürükleyerek ayarla"
+        title={t.editor.resizeEditorTitle}
         className="h-1.5 w-full cursor-row-resize bg-[#1a1e29] hover:bg-[#2962ff] transition-colors flex items-center justify-center shrink-0"
       >
         <div className="w-10 h-0.5 rounded-full bg-[#475569]" />
@@ -191,7 +193,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#38bdf8]">
             <Terminal className="w-4 h-4" />
-            <span>İndikatör Kod Stüdyosu</span>
+            <span>{t.editor.studioTitle}</span>
             <span
               className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                 detectedLang === 'pine'
@@ -207,7 +209,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
             type="text"
             value={name}
             onChange={(e) => onChangeName(e.target.value)}
-            placeholder="İndikatör Adı"
+            placeholder={t.editor.indicatorNamePlaceholder}
             className="bg-[#0b0e14] border border-[#2a2e39] focus:border-[#2962ff] rounded px-2.5 py-1 text-xs text-white w-44 outline-none"
           />
 
@@ -218,7 +220,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                 overlay ? 'bg-[#2962ff] text-white font-medium' : 'text-[#787b86] hover:text-white'
               }`}
             >
-              Fiyat Üstü
+              {t.editor.overlay}
             </button>
             <button
               onClick={() => onChangeOverlay(false)}
@@ -226,14 +228,14 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                 !overlay ? 'bg-[#a855f7] text-white font-medium' : 'text-[#787b86] hover:text-white'
               }`}
             >
-              Alt Panel
+              {t.editor.subPane}
             </button>
           </div>
 
           <select
             value=""
             onChange={(e) => {
-              const tpl = SCRIPT_TEMPLATES.find((t) => t.label === e.target.value);
+              const tpl = SCRIPT_TEMPLATES.find((item) => item.label === e.target.value);
               if (tpl) {
                 onChangeName(tpl.name);
                 onChangeOverlay(tpl.overlay);
@@ -243,11 +245,11 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
             className="bg-[#1e222d] border border-[#2a2e39] rounded px-2 py-1 text-[11px] text-[#d1d4dc] outline-none cursor-pointer"
           >
             <option value="" disabled>
-              Şablon Yükle...
+              {t.editor.loadTemplate}
             </option>
-            {SCRIPT_TEMPLATES.map((t) => (
-              <option key={t.label} value={t.label}>
-                {t.label}
+            {SCRIPT_TEMPLATES.map((tpl) => (
+              <option key={tpl.label} value={tpl.label}>
+                {t.templateLabels[tpl.label] ?? tpl.label}
               </option>
             ))}
           </select>
@@ -262,36 +264,36 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
 
           <button
             onClick={onApplyToChart}
-            title="Kodu çalıştır ve grafiği güncelle (Cmd/Ctrl + Enter)"
+            title={t.editor.applyTitle}
             className="flex items-center gap-1.5 text-xs font-medium bg-[#089981] hover:bg-[#07826d] text-white px-3 py-1 rounded transition-colors"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            {editingInstanceId ? 'Güncelle & Çalıştır' : 'Grafiğe Ekle'}
+            {editingInstanceId ? t.editor.updateAndRun : t.editor.addToChart}
           </button>
 
           {editingInstanceId && (
             <button
               onClick={onAddAsNewInstance}
-              title="Mevcut indikatörü bozmadan yeni bir indikatör olarak grafiğe ekle"
+              title={t.editor.addAsNewTitle}
               className="flex items-center gap-1 text-xs font-medium bg-[#2962ff] hover:bg-[#1e53e5] text-white px-2.5 py-1 rounded transition-colors"
             >
               <PlusSquare className="w-3.5 h-3.5" />
-              Yeni Olarak Ekle
+              {t.editor.addAsNew}
             </button>
           )}
 
           <button
             onClick={onSaveToLibrary}
-            title="Bu scripti kalıcı olarak kütüphaneme kaydet"
+            title={t.editor.saveToLibraryTitle}
             className="flex items-center gap-1 text-xs font-medium bg-[#1e222d] hover:bg-[#2a2e39] border border-[#363a45] text-[#d1d4dc] px-2.5 py-1 rounded transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
-            Kaydet
+            {t.editor.save}
           </button>
 
           <button
             onClick={() => setShowDocs((v) => !v)}
-            title="Fonksiyon Referansını Aç/Kapat"
+            title={t.editor.toggleApiTitle}
             className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${
               showDocs
                 ? 'bg-[#2962ff]/20 border-[#2962ff]/50 text-[#60a5fa]'
@@ -299,13 +301,13 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            API
+            {t.editor.api}
           </button>
 
           <button
             onClick={onClose}
             className="p-1 text-[#787b86] hover:text-white rounded hover:bg-[#1e222d]"
-            title="Editörü Kapat"
+            title={t.editor.closeEditorTitle}
           >
             <X className="w-4 h-4" />
           </button>
@@ -385,7 +387,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                   paddingBottom: EDITOR_PAD_Y_PX,
                 }}
                 className="tv-code-editor relative z-10 w-full h-full px-2.5 bg-transparent text-[#e2e8f0] font-mono text-[12px] whitespace-pre resize-none outline-none overflow-auto select-text"
-                placeholder="// Kendi indikatörünüzü buraya yazın... (Cmd/Ctrl + Enter ile çalıştırın)"
+                placeholder={t.editor.codePlaceholder}
               />
             </div>
           </div>
@@ -400,7 +402,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                 >
                   <AlertTriangle className="w-3.5 h-3.5 text-[#f23645]" />
                   <span>
-                    {diagnostics.length} Hata Bulundu — Konuma gitmek için hataya tıklayın
+                    {t.editor.errorsFound(diagnostics.length)}
                   </span>
                   {showErrorList ? (
                     <ChevronDown className="w-3.5 h-3.5" />
@@ -412,7 +414,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                   onClick={() => jumpToDiagnostic(diagnostics[0])}
                   className="text-[10.5px] font-mono text-[#fda4af] hover:text-white underline"
                 >
-                  İlk Hataya Git (Satır {diagnostics[0].line})
+                  {t.editor.jumpFirstError(diagnostics[0].line)}
                 </button>
               </div>
 
@@ -426,7 +428,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-[10.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#f23645]/20 text-[#ff8590] border border-[#f23645]/35 shrink-0">
-                          Satır {d.line}:{d.column}
+                          {t.editor.lineCol(d.line, d.column)}
                         </span>
                         <span className="text-[11px] text-[#fecdd3] truncate">
                           {d.message}
@@ -450,25 +452,31 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
               <div className="flex items-center gap-1.5 text-[#f23645] truncate">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
-                  {diagnostics.length} Hata ({diagnostics.map((d) => `Satır ${d.line}`).join(', ')})
+                  {t.editor.statusErrors(
+                    diagnostics.length,
+                    diagnostics.map((d) => t.editor.lineWord(d.line)).join(', ')
+                  )}
                 </span>
               </div>
             ) : activeResult ? (
               <div className="flex items-center gap-2 text-[#089981] truncate">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  Başarılı ({activeResult.executionTimeMs} ms) • {activeResult.plots.length} seri,{' '}
-                  {activeResult.markers.length} sinyal oku
+                  {t.editor.statusSuccess(
+                    activeResult.executionTimeMs,
+                    activeResult.plots.length,
+                    activeResult.markers.length
+                  )}
                 </span>
                 {activeResult.logs.length > 0 && (
                   <span className="text-[#94a3b8] ml-2 truncate">
-                    Log: {activeResult.logs[activeResult.logs.length - 1]}
+                    {t.editor.statusLog} {activeResult.logs[activeResult.logs.length - 1]}
                   </span>
                 )}
               </div>
             ) : (
               <span className="text-[#787b86]">
-                Kısayol: Cmd/Ctrl + Enter ile grafiğe anında uygula
+                {t.editor.statusShortcutHint}
               </span>
             )}
             <span className="text-[#475569] shrink-0 ml-2">
@@ -483,16 +491,16 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
             <div>
               <div className="flex items-center gap-1 text-[11px] font-semibold text-white mb-1">
                 <Sparkles className="w-3.5 h-3.5 text-[#38bdf8]" />
-                Pine Script v6 & JS Desteği
+                {t.editor.docsHeading}
               </div>
               <p className="text-[11px] font-mono text-[#94a3b8] leading-relaxed">
-                Seriler: open, high, low, close, volume, hl2, hlc3, ohlc4, close[1]
+                {t.editor.docsSeriesLabel}
               </p>
             </div>
 
             <div>
               <div className="text-[11px] font-semibold text-white mb-1">
-                Pine v6 Fonksiyonları (`ta.*`, `array.*`, `str.*`)
+                {t.editor.docsFunctionsTitle}
               </div>
               <p className="text-[10.5px] font-mono text-[#94a3b8] leading-relaxed">
                 ta.sma, ta.ema, ta.alma, ta.dmi, ta.sar, ta.wpr, ta.rsi, ta.macd, ta.bb,
@@ -504,7 +512,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
 
             <div>
               <div className="text-[11px] font-semibold text-white mb-1.5">
-                Tıkla & Ekle Parçacıklar
+                {t.editor.docsSnippetsTitle}
               </div>
               <div className="flex flex-wrap gap-1">
                 {SNIPPETS.map((sn) => (

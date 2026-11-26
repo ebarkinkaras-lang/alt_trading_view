@@ -14,6 +14,7 @@ import {
   searchSymbolsRemote,
 } from '../services/marketData';
 import type { SymbolCategory, SymbolInfo } from '../types/market';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface SymbolSearchModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
   onSelectSymbol,
   onAddSymbolsBatch,
 }) => {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'Tümü' | SymbolCategory>('Tümü');
   const [remoteResults, setRemoteResults] = useState<SymbolInfo[]>([]);
@@ -165,10 +167,10 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#2a2e39]">
           <div>
             <h2 className="text-sm font-bold text-white">
-              Tüm Piyasalar Arama (BIST • Kripto • ABD • Döviz & Emtia)
+              {t.symbolModal.title}
             </h2>
             <p className="text-[11px] text-[#787b86]">
-              Borsa İstanbul&apos;daki tüm hisseler (.IS), {totalCryptoCount}+ Binance USDT paritesi ve küresel piyasalar
+              {t.symbolModal.subtitle(totalCryptoCount)}
             </p>
           </div>
           <button
@@ -190,7 +192,7 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
                 setQuery(e.target.value);
                 setShowAllUnfiltered(false);
               }}
-              placeholder="Hisse veya kripto kodu/adı yazın: FROTO, SASA, ASTOR, PEPE, NVDA, ALTIN..."
+              placeholder={t.symbolModal.placeholder}
               className="w-full bg-[#1e222d] border border-[#2a2e39] focus:border-[#2962ff] rounded-lg pl-9 pr-9 py-2 text-xs text-white placeholder-[#787b86] outline-none"
             />
             {loading ? (
@@ -232,7 +234,7 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
                         : 'bg-[#1e222d] text-[#94a3b8] hover:text-white'
                     }`}
                   >
-                    {catItem} <span className="opacity-75">({count})</span>
+                    {t.symbolCategories[catItem]} <span className="opacity-75">({count})</span>
                   </button>
                 );
               })}
@@ -251,12 +253,12 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
                 {missingBistCount === 0 ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
-                    <span>Tüm BIST Listede</span>
+                    <span>{t.symbolModal.allBistInList}</span>
                   </>
                 ) : (
                   <>
                     <ListPlus className="w-3.5 h-3.5" />
-                    <span>Tüm BIST Hisselerini Listeye Ekle (+{missingBistCount})</span>
+                    <span>{t.symbolModal.addAllBistToList(missingBistCount)}</span>
                   </>
                 )}
               </button>
@@ -289,11 +291,11 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
                           : 'bg-[#2962ff]/15 text-[#60a5fa]'
                       }`}
                     >
-                      {sym.category}
+                      {t.symbolCategories[sym.category]}
                     </span>
                     {inList && (
                       <span className="text-[10px] text-[#34d399] bg-[#089981]/10 px-1.5 py-0.5 rounded">
-                        Listede
+                        {t.symbolModal.inListBadge}
                       </span>
                     )}
                   </div>
@@ -309,7 +311,7 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
                   className="flex items-center gap-1 text-[11px] font-medium bg-[#1e222d] hover:bg-[#2962ff] border border-[#2a2e39] text-white px-2.5 py-1 rounded transition-colors shrink-0"
                 >
                   <Plus className="w-3 h-3" />
-                  {inList ? 'Grafiği Aç' : 'Aç & İzle'}
+                  {inList ? t.symbolModal.openChart : t.symbolModal.openAndWatch}
                 </button>
               </div>
             );
@@ -320,15 +322,16 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
               onClick={() => setShowAllUnfiltered(true)}
               className="w-full py-3 text-xs font-medium text-[#38bdf8] hover:bg-[#1e222d] transition-colors"
             >
-              Daha fazla göster ({merged.length - visibleItems.length} sembol daha)
+              {t.symbolModal.showMore(merged.length - visibleItems.length)}
             </button>
           )}
 
           {visibleItems.length === 0 && !loading && (
             <div className="py-10 text-center text-xs text-[#787b86]">
-              Sonuç bulunamadı. BIST hisseleri için hisse kodunu (örn.{' '}
-              <span className="font-mono text-white">SASA</span> veya{' '}
-              <span className="font-mono text-white">CONSE.IS</span>) yazın.
+              {t.symbolModal.noResultsPrefix}{' '}
+              <span className="font-mono text-white">SASA</span> {t.symbolModal.noResultsOr}{' '}
+              <span className="font-mono text-white">CONSE.IS</span>
+              {t.symbolModal.noResultsSuffix}
             </div>
           )}
         </div>

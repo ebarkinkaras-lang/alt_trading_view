@@ -23,6 +23,7 @@ import {
   searchSymbolsRemote,
 } from '../services/marketData';
 import type { SymbolCategory, SymbolInfo, TickerQuote } from '../types/market';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface WatchlistSidebarProps {
   isOpen: boolean;
@@ -43,10 +44,10 @@ const CATEGORIES: Array<'Tümü' | SymbolCategory> = [
   'Döviz & Emtia',
 ];
 
-function formatWatchPrice(price?: number): string {
+function formatWatchPrice(price?: number, locale = 'tr-TR'): string {
   if (price == null || !Number.isFinite(price)) return '—';
   if (Math.abs(price) >= 1000) {
-    return price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return price.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   if (Math.abs(price) >= 1) return price.toFixed(2);
   if (Math.abs(price) >= 0.01) return price.toFixed(4);
@@ -63,6 +64,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
   onAddSymbolsBatch,
   onOpenSearchModal,
 }) => {
+  const { locale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<'watchlist' | 'market'>('watchlist');
   const [cat, setCat] = useState<'Tümü' | SymbolCategory>('Tümü');
   const [filterText, setFilterText] = useState('');
@@ -229,7 +231,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
           {q ? (
             <div className="text-right font-mono">
               <div className="text-xs text-[#d1d4dc] font-medium">
-                {formatWatchPrice(q.price)}
+                {formatWatchPrice(q.price, locale)}
               </div>
               <div
                 className={`text-[10.5px] flex items-center justify-end gap-0.5 ${
@@ -251,7 +253,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
             </div>
           ) : (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1e222d] group-hover:bg-[#2962ff] text-[#94a3b8] group-hover:text-white transition-colors">
-              Aç
+              {t.watchlist.openAction}
             </span>
           )}
 
@@ -261,14 +263,14 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                 e.stopPropagation();
                 onRemoveSymbol(sym.symbol);
               }}
-              title="Listeden çıkar"
+              title={t.watchlist.removeFromListTitle}
               className="opacity-0 group-hover:opacity-100 p-1 text-[#787b86] hover:text-[#f23645] transition-opacity"
             >
               <Trash2 className="w-3 h-3" />
             </button>
           ) : !inWatchlist ? (
             <span
-              title="Grafiği aç & İzleme listesine ekle"
+              title={t.watchlist.openAndAddTitle}
               className="p-0.5 text-[#38bdf8] opacity-70 group-hover:opacity-100"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -294,7 +296,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
               }`}
             >
               <Star className="w-3 h-3" />
-              <span>Listem ({symbols.length})</span>
+              <span>{t.watchlist.myList(symbols.length)}</span>
             </button>
             <button
               onClick={() => setActiveTab('market')}
@@ -305,17 +307,17 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
               }`}
             >
               <Globe className="w-3 h-3" />
-              <span>Tüm Piyasa ({fullCatalog.length}+)</span>
+              <span>{t.watchlist.allMarkets(fullCatalog.length)}</span>
             </button>
           </div>
 
           <button
             onClick={onOpenSearchModal}
-            title="Detaylı Sembol Arama Penceresi"
+            title={t.watchlist.openSearchModalTitle}
             className="flex items-center gap-1 text-[11px] font-medium bg-[#1e222d] hover:bg-[#2962ff] text-[#d1d4dc] hover:text-white px-2 py-1 rounded transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            Ara
+            {t.watchlist.searchBtn}
           </button>
         </div>
 
@@ -329,7 +331,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
               setFilterText(e.target.value);
               setShowAllUnfiltered(false);
             }}
-            placeholder="Hisse/kripto ara (FROTO, SASA, PEPE)..."
+            placeholder={t.watchlist.searchPlaceholder}
             className="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-[#2962ff] rounded pl-8 pr-7 py-1.5 text-xs text-white placeholder-[#787b86] outline-none"
           />
           {remoteLoading ? (
@@ -337,7 +339,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
           ) : filterText ? (
             <button
               onClick={() => setFilterText('')}
-              title="Aramayı temizle"
+              title={t.watchlist.clearSearchTitle}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-[#787b86] hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
@@ -360,13 +362,9 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                   : 'bg-[#1e222d] text-[#787b86] hover:text-white'
               }`}
             >
-              {c === 'ABD Hisseleri'
-                ? 'ABD'
-                : c === 'Döviz & Emtia'
-                ? 'Döviz/Altın'
-                : c === 'BIST'
+              {c === 'BIST'
                 ? `BIST (${BIST_CATALOG.length})`
-                : c}
+                : t.symbolCategoryPills[c]}
             </button>
           ))}
         </div>
@@ -385,12 +383,12 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
             {missingBistCount === 0 ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>Tüm BIST 100+ Listede ({BIST_CATALOG.length})</span>
+                <span>{t.watchlist.allBistInList(BIST_CATALOG.length)}</span>
               </>
             ) : (
               <>
                 <ListPlus className="w-3.5 h-3.5" />
-                <span>Tüm BIST Hisselerini Ekle (+{missingBistCount} hisse)</span>
+                <span>{t.watchlist.addAllBist(missingBistCount)}</span>
               </>
             )}
           </button>
@@ -399,10 +397,10 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
 
       {/* Column Headers */}
       <div className="flex items-center justify-between px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#787b86] border-b border-[#1e222d]">
-        <span>Sembol</span>
+        <span>{t.watchlist.colSymbol}</span>
         <div className="flex items-center gap-5">
-          <span>Fiyat</span>
-          <span className="w-12 text-right">Değ %</span>
+          <span>{t.watchlist.colPrice}</span>
+          <span className="w-12 text-right">{t.watchlist.colChangePct}</span>
         </div>
       </div>
 
@@ -414,14 +412,14 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
 
             {filteredWatchlist.length === 0 && !hasQuery && (
               <div className="px-4 py-8 text-center text-xs text-[#787b86]">
-                Bu kategoride takip edilen sembol yok.{' '}
+                {t.watchlist.emptyWatchlistPrefix}{' '}
                 <button
                   onClick={() => setActiveTab('market')}
                   className="text-[#38bdf8] hover:underline font-medium"
                 >
-                  Tüm Piyasa sekmesinden
+                  {t.watchlist.emptyWatchlistLink}
                 </button>{' '}
-                seçebilirsiniz.
+                {t.watchlist.emptyWatchlistSuffix}
               </div>
             )}
 
@@ -430,7 +428,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
               <>
                 <div className="px-3 py-1.5 bg-[#0f131d] border-y border-[#2a2e39] flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#38bdf8]">
-                    Tüm Piyasadan Sonuçlar (Tıkla & Aç)
+                    {t.watchlist.allMarketResultsTitle}
                   </span>
                   {remoteLoading && (
                     <Loader2 className="w-3 h-3 text-[#38bdf8] animate-spin" />
@@ -445,9 +443,11 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
 
                 {marketDiscoverResults.length === 0 && !remoteLoading && (
                   <div className="px-4 py-6 text-center text-[11px] text-[#787b86]">
-                    Eşleşen yeni piyasa sembolü bulunamadı. BIST hisseleri için kod (ör.{' '}
-                    <span className="font-mono text-white">FROTO</span> veya{' '}
-                    <span className="font-mono text-white">CONSE.IS</span>) yazın.
+                    {t.watchlist.noMarketMatchPrefix}{' '}
+                    <span className="font-mono text-white">FROTO</span>{' '}
+                    {t.watchlist.noMarketMatchOr}{' '}
+                    <span className="font-mono text-white">CONSE.IS</span>
+                    {t.watchlist.noMarketMatchSuffix}
                   </div>
                 )}
               </>
@@ -462,7 +462,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
             {hasQuery && remoteLoading && (
               <div className="px-4 py-3 text-center text-[11px] text-[#94a3b8] flex items-center justify-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#38bdf8]" />
-                <span>Yahoo Finance & Binance üzerinde aranıyor...</span>
+                <span>{t.watchlist.searchingRemote}</span>
               </div>
             )}
 
@@ -473,14 +473,15 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                   onClick={() => setShowAllUnfiltered(true)}
                   className="w-full py-2.5 text-[11px] font-medium text-[#38bdf8] hover:bg-[#1e222d] transition-colors"
                 >
-                  Kalan {marketDiscoverResults.length - displayedMarketList.length} sembolü de
-                  göster...
+                  {t.watchlist.showRemainingSymbols(
+                    marketDiscoverResults.length - displayedMarketList.length
+                  )}
                 </button>
               )}
 
             {displayedMarketList.length === 0 && !remoteLoading && (
               <div className="px-4 py-8 text-center text-xs text-[#787b86]">
-                Sonuç bulunamadı. Örnek: <span className="font-mono text-white">THYAO</span>,{' '}
+                {t.watchlist.noResultsExample} <span className="font-mono text-white">THYAO</span>,{' '}
                 <span className="font-mono text-white">FROTO</span>,{' '}
                 <span className="font-mono text-white">PEPE</span>
               </div>

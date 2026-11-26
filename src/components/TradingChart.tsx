@@ -37,6 +37,7 @@ import type {
   Timeframe,
 } from '../types/market';
 import { PineDrawingsPrimitive } from './PineDrawingsPrimitive';
+import { useI18n } from '../i18n/LanguageContext';
 
 export type DrawingTool = 'cursor' | 'hline' | 'measure';
 
@@ -60,9 +61,9 @@ interface TradingChartProps {
   onToolComplete: () => void;
 }
 
-function formatPrice(val: number): string {
+function formatPrice(val: number, locale = 'tr-TR'): string {
   if (!Number.isFinite(val)) return '-';
-  if (Math.abs(val) >= 1000) return val.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (Math.abs(val) >= 1000) return val.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (Math.abs(val) >= 1) return val.toFixed(2);
   if (Math.abs(val) >= 0.01) return val.toFixed(4);
   return val.toFixed(6);
@@ -333,6 +334,7 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
   onResize,
   onReorder,
 }) => {
+  const { locale, t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesMapRef = useRef<Map<string, ISeriesApi<'Line' | 'Area' | 'Histogram'>>>(new Map());
@@ -345,6 +347,9 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
     if (!el) return;
 
     const chart = createChart(el, {
+      localization: {
+        locale,
+      },
       layout: {
         background: { type: ColorType.Solid, color: '#0b0e14' },
         textColor: '#787b86',
@@ -413,11 +418,12 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
 
   useEffect(() => {
     chartRef.current?.applyOptions({
+      localization: { locale },
       timeScale: {
         visible: isLastPane,
       },
     });
-  }, [isLastPane]);
+  }, [isLastPane, locale]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -519,7 +525,7 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
       {/* Top Resize Handle */}
       <div
         onMouseDown={startResize}
-        title="Alt panel yüksekliğini sürükleyerek ayarla"
+        title={t.chart.resizeSubPaneTitle}
         className="h-1 w-full cursor-row-resize hover:bg-[#2962ff]/70 transition-colors z-20"
       />
 
@@ -532,7 +538,7 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
               title={result.error}
               className="flex items-center gap-1 text-[10px] text-[#f23645] bg-[#f23645]/10 px-1.5 py-0.5 rounded"
             >
-              <AlertCircle className="w-3 h-3" /> Hata
+              <AlertCircle className="w-3 h-3" /> {t.chart.errorBadge}
             </span>
           )}
           {indicator.visible &&
@@ -544,7 +550,7 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
                 <span key={p.id} className="text-[11px] font-mono flex items-center gap-1">
                   <span className="text-[#787b86]">{p.title}:</span>
                   <span style={{ color: p.kind === 'histogram' ? '#38bdf8' : p.color }}>
-                    {val != null && Number.isFinite(val) ? formatPrice(val) : '—'}
+                    {val != null && Number.isFinite(val) ? formatPrice(val, locale) : '—'}
                   </span>
                 </span>
               );
@@ -553,42 +559,42 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
           <div className="flex items-center gap-0.5 ml-1 border-l border-[#2a2e39] pl-1.5">
             <button
               onClick={() => onToggleVisible(indicator.instanceId)}
-              title={indicator.visible ? 'Gizle' : 'Göster'}
+              title={indicator.visible ? t.chart.hide : t.chart.show}
               className="p-0.5 text-[#787b86] hover:text-white rounded"
             >
               {indicator.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             </button>
             <button
               onClick={() => onOpenSettings(indicator)}
-              title="Parametreler & Ayarlar"
+              title={t.chart.parametersAndSettings}
               className="p-0.5 text-[#787b86] hover:text-white rounded"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onEditCode(indicator)}
-              title="Kodu Editörde Düzenle"
+              title={t.chart.editCodeInEditor}
               className="p-0.5 text-[#787b86] hover:text-[#38bdf8] rounded"
             >
               <Code2 className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onReorder(indicator.instanceId, 'up')}
-              title="Yukarı Taşı"
+              title={t.chart.moveUp}
               className="p-0.5 text-[#787b86] hover:text-white rounded"
             >
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onReorder(indicator.instanceId, 'down')}
-              title="Aşağı Taşı"
+              title={t.chart.moveDown}
               className="p-0.5 text-[#787b86] hover:text-white rounded"
             >
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onRemove(indicator.instanceId)}
-              title="Kaldır"
+              title={t.chart.remove}
               className="p-0.5 text-[#787b86] hover:text-[#f23645] rounded"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -621,6 +627,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
   onReorderIndicator,
   onToolComplete,
 }) => {
+  const { locale, t } = useI18n();
   const mainContainerRef = useRef<HTMLDivElement | null>(null);
   const mainChartRef = useRef<IChartApi | null>(null);
   const priceSeriesRef = useRef<ISeriesApi<'Candlestick' | 'Line' | 'Area'> | null>(null);
@@ -695,6 +702,9 @@ export const TradingChart: React.FC<TradingChartProps> = ({
     if (!el) return;
 
     const chart = createChart(el, {
+      localization: {
+        locale,
+      },
       layout: {
         background: { type: ColorType.Solid, color: '#0b0e14' },
         textColor: '#787b86',
@@ -800,11 +810,12 @@ export const TradingChart: React.FC<TradingChartProps> = ({
   // Show/hide main chart timescale depending on whether sub-panes exist
   useEffect(() => {
     mainChartRef.current?.applyOptions({
+      localization: { locale },
       timeScale: {
         visible: subPaneIndicators.length === 0,
       },
     });
-  }, [subPaneIndicators.length]);
+  }, [subPaneIndicators.length, locale]);
 
   // Recreate main price series when chartType changes
   useEffect(() => {
@@ -1100,7 +1111,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
               {symbol.displaySymbol}
             </span>
             <span className="text-[11px] text-[#787b86] font-medium">
-              {timeframe.toUpperCase()}
+              {t.timeframes[timeframe]}
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1e222d] text-[#94a3b8]">
               {symbol.source === 'binance' ? 'BINANCE' : 'YAHOO'}
@@ -1108,36 +1119,36 @@ export const TradingChart: React.FC<TradingChartProps> = ({
             {activeCandle && (
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                 <span>
-                  <span className="text-[#787b86]">A:</span>
+                  <span className="text-[#787b86]">{t.chart.ohlcv.open}:</span>
                   <span className={isUp ? 'text-[#089981]' : 'text-[#f23645]'}>
-                    {formatPrice(activeCandle.open)}
+                    {formatPrice(activeCandle.open, locale)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[#787b86]">Y:</span>
+                  <span className="text-[#787b86]">{t.chart.ohlcv.high}:</span>
                   <span className={isUp ? 'text-[#089981]' : 'text-[#f23645]'}>
-                    {formatPrice(activeCandle.high)}
+                    {formatPrice(activeCandle.high, locale)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[#787b86]">D:</span>
+                  <span className="text-[#787b86]">{t.chart.ohlcv.low}:</span>
                   <span className={isUp ? 'text-[#089981]' : 'text-[#f23645]'}>
-                    {formatPrice(activeCandle.low)}
+                    {formatPrice(activeCandle.low, locale)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[#787b86]">K:</span>
+                  <span className="text-[#787b86]">{t.chart.ohlcv.close}:</span>
                   <span className={isUp ? 'text-[#089981]' : 'text-[#f23645]'}>
-                    {formatPrice(activeCandle.close)}
+                    {formatPrice(activeCandle.close, locale)}
                   </span>
                 </span>
                 <span className={barChange >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}>
                   {barChange >= 0 ? '+' : ''}
-                  {formatPrice(barChange)} ({barChangePct >= 0 ? '+' : ''}
+                  {formatPrice(barChange, locale)} ({barChangePct >= 0 ? '+' : ''}
                   {barChangePct.toFixed(2)}%)
                 </span>
                 <span className="text-[#787b86]">
-                  Hac: <span className="text-[#d1d4dc]">{formatVolume(activeCandle.volume)}</span>
+                  {t.chart.ohlcv.volume}: <span className="text-[#d1d4dc]">{formatVolume(activeCandle.volume)}</span>
                 </span>
               </div>
             )}
@@ -1159,7 +1170,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                         title={res.error}
                         className="flex items-center gap-1 text-[10px] text-[#f23645] bg-[#f23645]/10 px-1 rounded"
                       >
-                        <AlertCircle className="w-3 h-3" /> Hata
+                        <AlertCircle className="w-3 h-3" /> {t.chart.errorBadge}
                       </span>
                     )}
                     {ind.visible &&
@@ -1169,7 +1180,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                           <span key={p.id} className="text-[11px] font-mono flex items-center gap-1">
                             <span className="text-[#787b86]">{p.title}:</span>
                             <span style={{ color: p.color }}>
-                              {val != null && Number.isFinite(val) ? formatPrice(val) : '—'}
+                              {val != null && Number.isFinite(val) ? formatPrice(val, locale) : '—'}
                             </span>
                           </span>
                         );
@@ -1177,7 +1188,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                     <div className="flex items-center gap-0.5 ml-1 border-l border-[#2a2e39] pl-1">
                       <button
                         onClick={() => onToggleIndicatorVisible(ind.instanceId)}
-                        title={ind.visible ? 'Gizle' : 'Göster'}
+                        title={ind.visible ? t.chart.hide : t.chart.show}
                         className="p-0.5 text-[#787b86] hover:text-white rounded"
                       >
                         {ind.visible ? (
@@ -1188,21 +1199,21 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                       </button>
                       <button
                         onClick={() => onOpenIndicatorSettings(ind)}
-                        title="Parametreler"
+                        title={t.chart.parameters}
                         className="p-0.5 text-[#787b86] hover:text-white rounded"
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => onEditIndicatorCode(ind)}
-                        title="Kodu Editörde Düzenle"
+                        title={t.chart.editCodeInEditor}
                         className="p-0.5 text-[#787b86] hover:text-[#38bdf8] rounded"
                       >
                         <Code2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => onRemoveIndicator(ind.instanceId)}
-                        title="Kaldır"
+                        title={t.chart.remove}
                         className="p-0.5 text-[#787b86] hover:text-[#f23645] rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1223,11 +1234,11 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                   className="inline-flex items-center gap-1 text-[10px] font-mono bg-[#1e222d]/90 border border-[#2a2e39] rounded px-1.5 py-0.5 text-[#d1d4dc]"
                 >
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />
-                  {d.title}: {formatPrice(d.price)}
+                  {d.title}: {formatPrice(d.price, locale)}
                   <button
                     onClick={() => onRemoveHorizontalDrawing(d.id)}
                     className="text-[#787b86] hover:text-[#f23645] ml-0.5"
-                    title="Çizgiyi Sil"
+                    title={t.chart.removeLineTitle}
                   >
                     ×
                   </button>
@@ -1240,9 +1251,9 @@ export const TradingChart: React.FC<TradingChartProps> = ({
         {/* Measure Result Floating Badge */}
         {measureBox && (
           <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 bg-[#1e222d] border border-[#2962ff] rounded-md px-3 py-1.5 text-xs shadow-lg">
-            <span className="font-semibold text-[#38bdf8]">Cetvel:</span>
+            <span className="font-semibold text-[#38bdf8]">{t.chart.ruler}</span>
             <span className="font-mono text-[#d1d4dc]">
-              {formatPrice(measureBox.fromPrice)} → {formatPrice(measureBox.toPrice)}
+              {formatPrice(measureBox.fromPrice, locale)} → {formatPrice(measureBox.toPrice, locale)}
             </span>
             <span
               className={`font-mono font-bold ${
@@ -1250,7 +1261,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
               }`}
             >
               {measureBox.pct >= 0 ? '+' : ''}
-              {measureBox.pct.toFixed(2)}% ({measureBox.bars} bar)
+              {measureBox.pct.toFixed(2)}% ({measureBox.bars} {t.chart.barsUnit})
             </span>
             <button
               onClick={() => setMeasureBox(null)}
@@ -1268,10 +1279,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({
         {drawingTool !== 'cursor' && (
           <div className="absolute top-3 right-20 z-20 bg-[#2962ff] text-white text-xs font-medium px-2.5 py-1 rounded shadow">
             {drawingTool === 'hline'
-              ? 'Yatay çizgi eklemek için grafiğe tıklayın'
+              ? t.chart.hintClickHline
               : measureAnchorRef.current
-              ? 'Cetvel bitiş noktasına tıklayın'
-              : 'Cetvel başlangıç noktasına tıklayın'}
+              ? t.chart.hintClickMeasureEnd
+              : t.chart.hintClickMeasureStart}
           </div>
         )}
 
