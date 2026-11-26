@@ -157,3 +157,8 @@ npm run dev
 npm run build
 npm run preview
 ```
+
+## License / Lisans / Lizenz
+
+MIT License — see [LICENSE](LICENSE).
+
