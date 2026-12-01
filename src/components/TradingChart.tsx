@@ -114,10 +114,11 @@ function upsertPlotSeries(
     for (let i = 0; i < candles.length; i++) {
       const v = p.values[i];
       if (v !== null && Number.isFinite(v)) {
+        const barColor = p.colors?.[i];
         data.push({
           time: candles[i].time as Time,
           value: v,
-          color: v >= 0 ? p.upColor || '#089981' : p.downColor || '#f23645',
+          color: barColor || (v >= 0 ? p.upColor || '#089981' : p.downColor || '#f23645'),
         });
       }
     }
@@ -189,31 +190,40 @@ function upsertPlotSeries(
   return existing;
 }
 
-function getTablePositionClasses(pos: string): string {
+function getTablePositionClasses(pos: string, compact = false): string {
   switch (pos) {
     case 'top_left':
-      return 'top-28 left-3';
+      return compact ? 'top-8 left-3' : 'top-28 left-3';
     case 'top_center':
-      return 'top-2.5 left-1/2 -translate-x-1/2';
+      return compact ? 'top-1.5 left-1/2 -translate-x-1/2' : 'top-2.5 left-1/2 -translate-x-1/2';
     case 'middle_left':
       return 'top-1/2 -translate-y-1/2 left-3';
     case 'middle_center':
       return 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
     case 'middle_right':
-      return 'top-1/2 -translate-y-1/2 right-20';
+      return compact ? 'top-1/2 -translate-y-1/2 right-16' : 'top-1/2 -translate-y-1/2 right-20';
     case 'bottom_left':
-      return 'bottom-8 left-3';
+      return compact ? 'bottom-1.5 left-3' : 'bottom-8 left-3';
     case 'bottom_center':
-      return 'bottom-8 left-1/2 -translate-x-1/2';
+      return compact ? 'bottom-1.5 left-1/2 -translate-x-1/2' : 'bottom-8 left-1/2 -translate-x-1/2';
     case 'bottom_right':
-      return 'bottom-8 right-20';
+      return compact ? 'bottom-1.5 right-16' : 'bottom-8 right-20';
     case 'top_right':
     default:
-      return 'top-2.5 right-20';
+      return compact ? 'top-1.5 right-16' : 'top-2.5 right-20';
   }
 }
 
-function tableTextSizeClass(sz?: TableCellOutput['textSize']): string {
+function tableTextSizeClass(sz?: TableCellOutput['textSize'], compact = false): string {
+  if (compact) {
+    switch (sz) {
+      case 'large':
+      case 'huge':
+        return 'text-[10.5px] px-2 py-[2px]';
+      default:
+        return 'text-[9px] px-1.5 py-[1px]';
+    }
+  }
   switch (sz) {
     case 'tiny':
       return 'text-[9.5px] px-1.5 py-[1.5px]';
@@ -228,10 +238,14 @@ function tableTextSizeClass(sz?: TableCellOutput['textSize']): string {
   }
 }
 
-const PineTableHUD: React.FC<{ tables: TableOutput[] }> = ({ tables }) => {
-  if (tables.length === 0) return null;
+const PineTableHUD: React.FC<{ tables: TableOutput[]; compact?: boolean }> = ({
+  tables,
+  compact = false,
+}) => {
+  const nonEmpty = tables.filter((tbl) => tbl.cells.length > 0);
+  if (nonEmpty.length === 0) return null;
   const grouped = new Map<string, TableOutput[]>();
-  for (const t of tables) {
+  for (const t of nonEmpty) {
     const pos = t.position || 'top_right';
     const arr = grouped.get(pos) || [];
     arr.push(t);
@@ -243,7 +257,9 @@ const PineTableHUD: React.FC<{ tables: TableOutput[] }> = ({ tables }) => {
       {Array.from(grouped.entries()).map(([pos, list]) => (
         <div
           key={pos}
-          className={`absolute z-10 flex flex-col gap-2 pointer-events-none max-h-[calc(100%-24px)] overflow-y-auto ${getTablePositionClasses(pos)}`}
+          className={`absolute z-10 flex flex-col gap-1.5 pointer-events-none ${
+            compact ? 'max-h-[calc(100%-10px)]' : 'max-h-[calc(100%-24px)]'
+          } overflow-y-auto ${getTablePositionClasses(pos, compact)}`}
         >
           {list.map((tbl, tblIdx) => {
             const cellMap = new Map<string, TableCellOutput>();
@@ -281,7 +297,8 @@ const PineTableHUD: React.FC<{ tables: TableOutput[] }> = ({ tables }) => {
                                 textAlign: cell?.textHalign || (c > 0 ? 'right' : 'left'),
                               }}
                               className={`border-r border-[#2a2e39]/50 last:border-r-0 font-semibold whitespace-nowrap ${tableTextSizeClass(
-                                cell?.textSize
+                                cell?.textSize,
+                                compact
                               )}`}
                             >
                               {cell?.text ?? ''}
@@ -484,10 +501,25 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
           });
           priceLinesRef.current.push(pl);
         }
+
+        const subMarkers: SeriesMarker<Time>[] = result.markers
+          .map((m) => ({
+            time: m.time as Time,
+            position: m.position,
+            color: m.color,
+            shape: m.shape,
+            text: m.text,
+          }))
+          .sort((a, b) => Number(a.time) - Number(b.time));
+        try {
+          firstSeries.setMarkers(subMarkers);
+        } catch {
+          // ignore if series has no data yet
+        }
       }
     }
 
-    // Remove stale series only if no longer present
+    // Clear markers on series that aren't the owner, and remove stale series
     for (const [k, s] of seriesMapRef.current.entries()) {
       if (!desiredKeys.has(k)) {
         try {
@@ -497,6 +529,12 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
         }
         seriesMapRef.current.delete(k);
         if (k === '__anchor-line') anchorSeriesRef.current = null;
+      } else if (s !== firstSeries) {
+        try {
+          s.setMarkers([]);
+        } catch {
+          // ignore
+        }
       }
     }
   }, [indicator.visible, result, candles]);
@@ -602,6 +640,11 @@ const SubPaneChart: React.FC<SubPaneProps> = ({
           </div>
         </div>
       </div>
+
+      <PineTableHUD
+        tables={indicator.visible && result?.tables ? result.tables : []}
+        compact
+      />
 
       <div ref={containerRef} className="flex-1 w-full h-full" />
     </div>
@@ -1017,14 +1060,16 @@ export const TradingChart: React.FC<TradingChartProps> = ({
           }
         }
 
-        for (const m of res.markers) {
-          allMarkers.push({
-            time: m.time as Time,
-            position: m.position,
-            color: m.color,
-            shape: m.shape,
-            text: m.text,
-          });
+        if (!onlyForced) {
+          for (const m of res.markers) {
+            allMarkers.push({
+              time: m.time as Time,
+              position: m.position,
+              color: m.color,
+              shape: m.shape,
+              text: m.text,
+            });
+          }
         }
       }
     }
@@ -1089,7 +1134,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
 
   const visibleTables = useMemo(() => {
     const out: TableOutput[] = [];
-    for (const ind of activeIndicators) {
+    for (const ind of overlayIndicators) {
       if (!ind.visible) continue;
       const res = indicatorResults[ind.instanceId];
       if (res?.tables && res.tables.length > 0) {
@@ -1097,7 +1142,7 @@ export const TradingChart: React.FC<TradingChartProps> = ({
       }
     }
     return out;
-  }, [activeIndicators, indicatorResults]);
+  }, [overlayIndicators, indicatorResults]);
 
   return (
     <div className="flex flex-col w-full h-full min-h-0 overflow-hidden bg-[#0b0e14]">
